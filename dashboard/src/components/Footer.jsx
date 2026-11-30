@@ -120,21 +120,27 @@ export default function Footer({ stats }) {
             </div>
           </div>
 
-          {/* Developer */}
+          {/* Instituição */}
           <div className="space-y-3 flex flex-col items-start md:items-end">
             <a
-              href="https://avnergomes.github.io/portfolio"
+              href="https://www.idrparana.pr.gov.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-neutral-400 hover:text-forest-400 transition-colors group"
-              title="Portfolio"
+              className="flex flex-col items-start md:items-end gap-1.5 group"
+              title="IDR-Paraná"
             >
-              <img
-                src={`${import.meta.env.BASE_URL}assets/logo.png`}
-                alt="Avner Gomes"
-                className="w-8 h-8 rounded-full opacity-80 group-hover:opacity-100 transition-opacity"
-              />
-              <span className="text-xs">Desenvolvido por Avner Gomes</span>
+              <span className="inline-flex rounded-md bg-white px-2.5 py-1.5 shadow-sm ring-1 ring-black/5">
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/gov/idr-parana.webp`}
+                  alt="IDR-Paraná"
+                  width={124}
+                  height={36}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-9 w-auto"
+                />
+              </span>
+              <span className="text-[10px] opacity-80 group-hover:opacity-100 transition-opacity">Plataforma em adoção pelo IDR-Paraná</span>
             </a>
           </div>
         </div>
