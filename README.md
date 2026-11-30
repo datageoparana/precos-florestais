@@ -2,7 +2,7 @@
 
 Dashboard de preços de produtos florestais do Paraná, cobrindo 29 anos de dados (1997–2025) em 10 categorias, 96 produtos e 22 regiões. Inclui previsões e mapa regional interativo.
 
-**🔗 [Acessar dashboard](https://avnergomes.github.io/precos-florestais/)**
+**🔗 [Acessar dashboard](https://datageoparana.github.io/precos-florestais/)**
 
 Parte do ecossistema **[Datageo Paraná](https://datageoparana.github.io)**.
 
@@ -68,7 +68,7 @@ precos-florestais/
 
 ```bash
 # Clone
-git clone https://github.com/avnergomes/precos-florestais.git
+git clone https://github.com/datageoparana/precos-florestais.git
 cd precos-florestais/dashboard
 
 # Instalar dependências
@@ -87,4 +87,4 @@ O script `scripts/preprocess_data.py` lê os arquivos XLS/XLSX anuais em `/data/
 
 ## Licença
 
-Dados públicos. Dashboard desenvolvido por [Avner Gomes](https://avnergomes.github.io/portfolio/).
+Dados públicos. Dashboard em adoção pelo [IDR-Paraná](https://www.idrparana.pr.gov.br/).

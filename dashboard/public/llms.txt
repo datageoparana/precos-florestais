@@ -22,5 +22,5 @@
 - SEAB/DERAL (Secretaria de Estado da Agricultura e do Abastecimento — Departamento de Economia Rural) Paraná dashboard — Preços Florestais
 
 ## Optional
-- [Sitemap](https://avnergomes.github.io/precos-florestais/sitemap.xml)
+- [Sitemap](https://datageoparana.github.io/precos-florestais/sitemap.xml)
 - [Parent hub: DataGeo Paraná](https://datageoparana.github.io/)
