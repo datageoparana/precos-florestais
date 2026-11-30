@@ -56,3 +56,7 @@ CLAUDE.md
 
 # Artefatos locais do understand-anything
 .understand-anything/
+
+# Gerado pelo preprocess_data.py (revisão manual de nomenclatura)
+nomenclatura_revisao.xlsx
+nomenclatura_revisao.csv

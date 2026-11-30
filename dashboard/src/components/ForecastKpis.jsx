@@ -49,7 +49,7 @@ export default function ForecastKpis({ modelos = {}, historico = [], horizon = 1
               <div>
                 <h4 className="font-semibold text-neutral-800">{meta.label}</h4>
                 <p className="text-xs text-neutral-400">
-                  {forecasts.length} meses de previsao
+                  {forecasts.length} trimestres de previsão
                 </p>
               </div>
             </div>

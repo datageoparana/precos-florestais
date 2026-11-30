@@ -110,7 +110,13 @@
       "Geral"
     ],
     "Sementes": [
-      "Eucalipto"
+      "Araucaria",
+      "Bracatinga",
+      "Erva-mate",
+      "Eucalipto",
+      "Nativas",
+      "Palmito",
+      "Pinus"
     ],
     "Toras": [
       "Araucaria",
@@ -194,7 +200,6 @@
         "Cedro",
         "Extremosa",
         "Flamboyant",
-        "Grevilha",
         "Imbuia",
         "Ipe",
         "Jacaranda",
@@ -250,11 +255,34 @@
       ]
     },
     "Sementes": {
+      "Araucaria": [
+        "Sementes Araucaria"
+      ],
+      "Bracatinga": [
+        "Sementes Bracatinga",
+        "Sementes Bracatinga Argentina"
+      ],
+      "Erva-mate": [
+        "Sementes Erva-mate"
+      ],
       "Eucalipto": [
+        "Sementes Eucalyptus citriodora",
         "Sementes Eucalyptus dunnii",
         "Sementes Eucalyptus grandis",
         "Sementes Eucalyptus saligna",
         "Sementes Eucalyptus viminalis"
+      ],
+      "Nativas": [
+        "Sementes Grevilha"
+      ],
+      "Palmito": [
+        "Sementes Palmito Jucara",
+        "Sementes Palmito Pupunha"
+      ],
+      "Pinus": [
+        "Sementes Pinus elliottii",
+        "Sementes Pinus taeda",
+        "Sementes Pinus tropicais"
       ]
     },
     "Toras": {
@@ -299,13 +327,13 @@
     }
   },
   "stats": {
-    "total_registros": 35578,
+    "total_registros": 36178,
     "periodo_inicio": "1997-09",
     "periodo_fim": "2026-08",
     "total_anos": 30,
     "total_regioes": 22,
     "total_categorias": 10,
-    "total_produtos": 96
+    "total_produtos": 106
   },
   "precos_medios_ultimo": {
     "Cavacos": 247.661338531514,

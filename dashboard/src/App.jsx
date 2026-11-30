@@ -339,19 +339,31 @@ export default function App() {
         )}
 
         {activeTab === 'previsoes' && forecasts?.series && (() => {
-          // Encontrar série baseada nos filtros ou usar a geral (todos *)
-          const seriesKeys = Object.keys(forecasts.series);
-          const generalKey = seriesKeys.find(k => k.includes('regiao=*') && k.includes('categoria=*')) || seriesKeys[0];
-          const selectedKey = filters.regioes.length === 1
-            ? seriesKeys.find(k => k.includes(`regiao=${filters.regioes[0]}`)) || generalKey
-            : generalKey;
-          const selectedSeries = forecasts.series[selectedKey];
+          // A série prevista precisa ser a mesma média que o histórico abaixo.
+          // Antes só a região era considerada e o gráfico misturava histórico
+          // filtrado com a previsão de "todos os produtos".
+          // Filtros efetivos = os mesmos que geram o histórico (filtros do painel
+          // + clique nos gráficos). Ano ou multisseleção não têm série própria,
+          // e a correspondência é exata para não pegar a série de outra categoria.
+          const dims = [
+            ['regiao', filters.regioes, interactiveFilters.regiao],
+            ['categoria', filters.categorias, interactiveFilters.categoria],
+            ['subcategoria', filters.subcategorias, interactiveFilters.subcategoria],
+            ['produto', filters.produtos, null],
+          ];
+          const noSeries = filters.anos.length > 0 || interactiveFilters.ano
+            || dims.some(([, sel, click]) => !click && sel.length > 1);
+          const wanted = Object.fromEntries(dims.map(([dim, sel, click]) =>
+            [dim, click || (sel.length === 1 ? sel[0] : null)]));
+          const selectedSeries = noSeries ? null : Object.values(forecasts.series).find(s =>
+            dims.every(([dim]) => s.filters[dim] === wanted[dim])
+          );
 
           // Construir histórico a partir dos dados filtrados
           const historico = Object.entries(aggregations.byPeriodo || {})
             .map(([periodo, data]) => ({ periodo, value: data.media }))
             .sort((a, b) => a.periodo.localeCompare(b.periodo))
-            .slice(-24); // últimos 24 meses
+            .slice(-24); // últimas 24 edições
 
           return (
             <div className="space-y-6">
@@ -363,7 +375,9 @@ export default function App() {
                 historico={historico}
                 modelos={selectedSeries?.models || {}}
                 title="Previsão de preços florestais"
-                description="Projeção de preços para os próximos 12 meses utilizando múltiplos modelos de machine learning"
+                description={forecasts.meta?.published_models?.length === 1
+                  ? `Projeção trimestral para os próximos 12 meses pela Persistência (último preço repetido), com faixa nominal de 95% (no backtest fora da amostra cobriu cerca de ${Math.round((forecasts.meta?.backtest_coverage?.naive ?? 0.8) * 100)}% dos casos). Random Forest, XGBoost e LightGBM não superaram a persistência no backtest fora da amostra e por isso não são exibidos.`
+                  : 'Projeção trimestral para os próximos 12 meses. MAE/RMSE vêm de backtest fora da amostra; compare com a Persistência (último preço repetido).'}
               />
               <ForecastTable
                 modelos={selectedSeries?.models || {}}

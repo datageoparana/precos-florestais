@@ -12,6 +12,7 @@ import json
 import re
 import unicodedata
 from pathlib import Path
+import sys
 
 try:
     import pdfplumber
@@ -21,6 +22,7 @@ except Exception:
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 OUTPUT_DIR = BASE_DIR / "dashboard" / "public" / "data"
+READ_ERRORS = []  # arquivos que falharam na leitura; main() aborta se houver
 
 # =============================================================================
 # REGIOES PADRONIZADAS
@@ -1014,6 +1016,12 @@ def classify_product(product_name):
             best_match = value
             best_len = len(map_key)
 
+    # Casamento parcial por especie ("BRACATINGA", "PINUSTAEDA") nao pode
+    # transformar lenha/carvao/toras/sementes dessa especie em Mudas R$/unid.
+    if (best_match and best_match[0] == 'Mudas' and 'MUDA' not in key
+            and any(w in key for w in ('LENHA', 'CARVAO', 'TORA', 'SEMENT', 'CAVACO'))):
+        best_match = None
+
     if best_match:
         return best_match
 
@@ -1213,14 +1221,22 @@ def parse_price(value):
     """Converte valores numericos com virgula/ponto"""
     if pd.isna(value):
         return None
+    if isinstance(value, (int, float, np.number)):
+        return float(value)  # antes 0.4 virava "04" -> 4.0
     raw = str(value).strip()
     if not raw:
         return None
     raw = raw.replace(' ', '')
-    if raw.count(',') == 1 and raw.count('.') == 0:
+    if ',' in raw and '.' in raw:
+        # o ultimo separador e o decimal: "1.500,00" (BR) ou "1,500.00" (EN)
+        thousands = '.' if raw.rfind(',') > raw.rfind('.') else ','
+        raw = raw.replace(thousands, '').replace(',', '.')
+    elif raw.count(',') == 1:
         raw = raw.replace(',', '.')
-    else:
-        raw = raw.replace('.', '').replace(',', '.')
+    elif re.fullmatch(r'[1-9]\d{0,2}\.\d{3}', raw):
+        raw = raw.replace('.', '')  # texto BR "1.250" = mil duzentos e cinquenta
+    elif raw.count('.') > 1 or raw.count(',') > 1:
+        raw = raw.replace('.', '').replace(',', '')
     try:
         return float(raw)
     except Exception:
@@ -1318,10 +1334,10 @@ def parse_matrix_format(df, year, month, filepath):
                 preco = row.iloc[col_idx]
                 if pd.notna(preco):
                     try:
-                        preco_float = float(preco)
+                        preco_float = parse_price(preco)  # aceita "1,500.00"
                     except Exception:
                         continue
-                    if preco_float > 0:
+                    if preco_float is not None and preco_float > 0:
                         records.append({
                             'ano': year,
                             'mes': month,
@@ -1348,6 +1364,7 @@ def parse_modern_excel(filepath, year, month):
             df = pd.read_excel(filepath, sheet_name=0, header=None)
     except Exception as e:
         print(f"  Erro ao ler {filepath}: {e}")
+        READ_ERRORS.append(filepath.name)
         return records
 
     header_row = None
@@ -1378,9 +1395,15 @@ def parse_modern_excel(filepath, year, month):
             media_atual_col = col_idx
             break
 
+    # A coluna "Produto" nem sempre e a primeira (maio/2019 tem VBP/S/codigo
+    # antes dela e rendia 0 registros, quebrando todas as series em 2019).
+    product_col = next(
+        (j for j, v in enumerate(header) if pd.notna(v) and normalize_key(v) == 'PRODUTO'), 0
+    )
+
     for i in range(header_row + 1, len(df)):
         row = df.iloc[i]
-        product_name = row.iloc[0]
+        product_name = row.iloc[product_col]
 
         if pd.isna(product_name):
             continue
@@ -1395,7 +1418,7 @@ def parse_modern_excel(filepath, year, month):
             continue
 
         # Extrai unidade do texto ou usa o padrao
-        unidade = extract_unit(row.iloc[1]) if len(row) > 1 else None
+        unidade = extract_unit(row.iloc[product_col + 1]) if len(row) > product_col + 1 else None
         if not unidade:
             unidade = unidade_padrao
 
@@ -1497,10 +1520,10 @@ def parse_long_format_sheet(df, sheet_name, filename):
                 preco = row.iloc[col_idx]
                 if pd.notna(preco):
                     try:
-                        preco_float = float(preco)
+                        preco_float = parse_price(preco)  # aceita "1,500.00"
                     except Exception:
                         continue
-                    if preco_float > 0:
+                    if preco_float is not None and preco_float > 0:
                         records.append({
                             'ano': dt.year,
                             'mes': dt.month,
@@ -1540,6 +1563,11 @@ def parse_old_sheet(df, year, month, sheet_name, filename):
         print(f"  Nenhuma regiao encontrada em {filename} ({sheet_name})")
         return records
 
+    sheet_key = normalize_key(sheet_name)
+    is_seed_sheet = 'SEMENTE' in sheet_key
+    # Abas TORAS/LENHA/CARVAO listam so a especie ("IMBUIA"), que o mapeamento
+    # casava com Mudas (ex.: tora de imbuia a R$ 600/m3 virando "muda").
+    sheet_hint = next((w for w in ('TORA', 'LENHA', 'CARVAO') if w in sheet_key), None)
     for i in range(header_row + 1, len(df)):
         row = df.iloc[i]
         product_cells = []
@@ -1561,16 +1589,28 @@ def parse_old_sheet(df, year, month, sheet_name, filename):
         categoria, subcategoria, produto, unidade = classify_product(product_name)
         if not categoria:
             continue
+        if is_seed_sheet and categoria != 'Sementes':
+            # A aba SEMENTES lista as mesmas especies da aba MUDAS; sem isto
+            # precos em R$/kg (ex.: 1.250) viravam "Mudas R$/unid".
+            categoria, subcategoria, produto, unidade = (
+                'Sementes', subcategoria.split()[0], f"Sementes {produto}", 'R$/kg'
+            )
+        elif sheet_hint and categoria == 'Mudas':
+            categoria, subcategoria, produto, unidade = classify_by_heuristic(
+                sheet_hint + product_key, product_name
+            )
+            if not categoria:
+                continue
 
         for col_idx, regiao in region_cols.items():
             if col_idx < len(row):
                 preco = row.iloc[col_idx]
                 if pd.notna(preco):
                     try:
-                        preco_float = float(preco)
+                        preco_float = parse_price(preco)  # aceita "1,500.00"
                     except Exception:
                         continue
-                    if preco_float > 0:
+                    if preco_float is not None and preco_float > 0:
                         records.append({
                             'ano': year,
                             'mes': month,
@@ -1597,6 +1637,7 @@ def parse_old_excel(filepath, year, month):
             xl = pd.ExcelFile(filepath, engine='xlrd')
     except Exception as e:
         print(f"  Erro ao ler {filepath}: {e}")
+        READ_ERRORS.append(filepath.name)
         return records
 
     for sheet_name in xl.sheet_names:
@@ -1607,6 +1648,7 @@ def parse_old_excel(filepath, year, month):
                 df = pd.read_excel(filepath, sheet_name=sheet_name, header=None, engine='xlrd')
         except Exception as e:
             print(f"  Erro ao ler {filepath} ({sheet_name}): {e}")
+            READ_ERRORS.append(filepath.name)
             continue
 
         records.extend(parse_old_sheet(df, year, month, sheet_name, filepath.name))
@@ -1674,6 +1716,7 @@ def parse_pdf(filepath, year, month):
                     records.extend(parse_pdf_table(table))
     except Exception as e:
         print(f"  Erro ao ler {filepath}: {e}")
+        READ_ERRORS.append(filepath.name)
 
     return records
 
@@ -1693,6 +1736,7 @@ def process_all_files():
 
     # Exclui o arquivo de produtos
     files = [f for f in files if 'products_all_years' not in f.name.lower()]
+    files = [f for f in files if not f.name.startswith('~$')]  # lock do Excel aberto
 
     print(f"Encontrados {len(files)} arquivos para processar")
 
@@ -1796,9 +1840,11 @@ def main():
 
     records = process_all_files()
 
-    if not records:
-        print("Nenhum registro encontrado!")
-        return
+    # Falha alta: antes, sem openpyxl/xlrd no CI, todo arquivo virava 0 registros
+    # e o job terminava verde sem atualizar nada (ou gravaria dados parciais).
+    if READ_ERRORS or not records:
+        print(f"ERRO: {len(set(READ_ERRORS))} arquivo(s) ilegivel(is), {len(records)} registros. Nada foi gravado.")
+        sys.exit(1)
 
     print(f"\nTotal de {len(records)} registros processados")
 
